@@ -1,11 +1,12 @@
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
-
 from app.db.engine import SessionLocal
 from app.db.helpers import clean_student_id, find_mentor, find_student
-from app.db.models import Appointment
+from app.db.models import Appointment, MentorProfile, Student, mentor_student
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.sql import or_
 
 APP_TZ = ZoneInfo("Asia/Manila")  # availability windows are in this zone
 
@@ -103,3 +104,37 @@ def cancel_appointment(appointment_id: int, student_id: str) -> Appointment:
 
         appointment.status = "cancelled"
         return appointment
+
+
+def list_appointments(
+    student: Student, now_utc: datetime
+) -> list[tuple[Appointment, str]]:
+    with SessionLocal() as session:
+        query = (
+            select(Appointment)
+            .join(MentorProfile, Appointment.mentor_id == MentorProfile.id)
+            .join(mentor_student, MentorProfile.student_pk == mentor_student.id)
+            .where(
+                or_(
+                    Appointment.student_id == student.id,
+                    mentor_student.student_id == student.id,
+                ),
+                Appointment.status == "scheduled",
+                Appointment.scheduled_at > now_utc,
+            )
+            .options(
+                selectinload(Appointment.student),
+                selectinload(Appointment.mentor).selectinload(MentorProfile.student),
+            )
+            .order_by(Appointment.scheduled_at)
+        )
+        rows = session.scalars(query).all()
+        return [
+            (
+                (
+                    appointment,
+                    "mentee" if appointment.student_id == student.id else "mentor",
+                )
+            )
+            for appointment in rows
+        ]

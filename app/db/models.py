@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, aliased, mapped_column, relationship
 
 
 class Base(DeclarativeBase):
@@ -39,6 +39,9 @@ class MentorProfile(Base):
     availability: Mapped[list["MentorAvailability"]] = relationship(
         cascade="all, delete-orphan"
     )
+
+
+mentor_student = aliased(Student)
 
 
 class MentorSpecialization(Base):
