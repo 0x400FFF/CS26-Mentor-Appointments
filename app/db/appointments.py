@@ -1,5 +1,4 @@
-from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
+from datetime import UTC, datetime, timedelta, timezone
 
 from app.db.engine import SessionLocal
 from app.db.helpers import clean_student_id, find_mentor, find_student
@@ -8,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import or_
 
-APP_TZ = ZoneInfo("Asia/Manila")  # availability windows are in this zone
+APP_TZ = timezone(timedelta(hours=8), "PHT")
 
 
 class AppointmentError(Exception):
@@ -106,7 +105,9 @@ def cancel_appointment(appointment_id: int, student_id: str) -> Appointment:
         return appointment
 
 
-def list_appointments(student_id: str) -> list[tuple[Appointment, str]]:
+def list_appointments(
+    student_id: str, limit: int | None = 10
+) -> list[tuple[Appointment, str]]:
     with SessionLocal() as session:
         student = find_student(session, clean_student_id(student_id))
         now = datetime.now(UTC).replace(tzinfo=None)
@@ -127,8 +128,9 @@ def list_appointments(student_id: str) -> list[tuple[Appointment, str]]:
                 selectinload(Appointment.mentor).selectinload(MentorProfile.student),
             )
             .order_by(Appointment.scheduled_at)
+            .limit(limit)
         )
         return [
-            (appntmnt, "mentee" if appntmnt.student_id == student.id else "Mentor")
-            for appntmnt in session.scalars(query)
+            (appt, "mentee" if appt.student_id == student.id else "mentor")
+            for appt in session.scalars(query)
         ]
