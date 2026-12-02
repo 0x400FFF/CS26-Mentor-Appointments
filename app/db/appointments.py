@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 from app.db.engine import SessionLocal
 from app.db.helpers import clean_student_id, find_mentor, find_student
-from app.db.models import Appointment, MentorProfile, Student, mentor_student
+from app.db.models import Appointment, MentorProfile, mentor_student
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import or_
@@ -106,10 +106,10 @@ def cancel_appointment(appointment_id: int, student_id: str) -> Appointment:
         return appointment
 
 
-def list_appointments(
-    student: Student, now_utc: datetime
-) -> list[tuple[Appointment, str]]:
+def list_appointments(student_id: str) -> list[tuple[Appointment, str]]:
     with SessionLocal() as session:
+        student = find_student(session, clean_student_id(student_id))
+        now = datetime.now(UTC).replace(tzinfo=None)
         query = (
             select(Appointment)
             .join(MentorProfile, Appointment.mentor_id == MentorProfile.id)
@@ -117,10 +117,10 @@ def list_appointments(
             .where(
                 or_(
                     Appointment.student_id == student.id,
-                    mentor_student.student_id == student.id,
+                    mentor_student.id == student.id,
                 ),
                 Appointment.status == "scheduled",
-                Appointment.scheduled_at > now_utc,
+                Appointment.scheduled_at > now,
             )
             .options(
                 selectinload(Appointment.student),
@@ -128,13 +128,7 @@ def list_appointments(
             )
             .order_by(Appointment.scheduled_at)
         )
-        rows = session.scalars(query).all()
         return [
-            (
-                (
-                    appointment,
-                    "mentee" if appointment.student_id == student.id else "mentor",
-                )
-            )
-            for appointment in rows
+            (appntmnt, "mentee" if appntmnt.student_id == student.id else "Mentor")
+            for appntmnt in session.scalars(query)
         ]
