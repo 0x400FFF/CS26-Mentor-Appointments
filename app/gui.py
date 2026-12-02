@@ -1,24 +1,15 @@
-import sys
+# pyright: basic
 from PyQt6.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
-    QFormLayout,
-    QHBoxLayout,
     QLabel,
-    QLineEdit,
-    QMessageBox,
     QPushButton,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
-    QTextEdit,
     QVBoxLayout,
     QWidget,
-    QApplication,
 )
 
-from models import Mentor, Mentee, Session, db
 
 def make_table(headers):
     table = QTableWidget(0, len(headers))
@@ -27,6 +18,7 @@ def make_table(headers):
     table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     table.horizontalHeader().setStretchLastSection(True)
     return table
+
 
 def show_rows(table, rows):
     """Put a list of tuples into a table."""
@@ -37,12 +29,14 @@ def show_rows(table, rows):
             table.setItem(r, c, QTableWidgetItem(text))
     table.resizeColumnsToContents()
 
+
 def selected_id(table):
     """The id in column 0 of the selected row (None if nothing is selected)."""
     row = table.currentRow()
     if row < 0:
         return None
     return int(table.item(row, 0).text())
+
 
 def label(text):
     textlabel = QLabel(text)
@@ -72,10 +66,16 @@ class Window(QWidget):
 
         self.mentors_table = make_table(["Name", "Email", "Specialization"])
 
-        form.addRow("Name:", )
+        form.addRow(
+            "Name:",
+        )
 
         layout = QVBoxLayout(tab)
-        layout.addWidget(QLabel("Name", ))
+        layout.addWidget(
+            QLabel(
+                "Name",
+            )
+        )
         layout.addWidget(text("Name"))
         layout.addWidget(QLabel("Email"))
         layout.addWidget(QLabel("Specialization"))
@@ -85,5 +85,3 @@ class Window(QWidget):
         layout.addWidget(self.mentors_table)
 
         return tab
-
-
