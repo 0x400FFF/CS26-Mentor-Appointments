@@ -1,8 +1,11 @@
+import os
+
 from app.db.models import Base
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
-engine = create_engine("sqlite:///mentoring.db")
+DATABASE_PATH = os.getenv("MENTORING_DB", "mentoring.db")
+engine = create_engine(f"sqlite:///{DATABASE_PATH}")
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
