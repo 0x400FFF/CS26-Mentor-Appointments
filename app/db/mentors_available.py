@@ -1,4 +1,6 @@
-"""Read-only mentor queries for the GUI."""
+"""Read-only mentor queries for the GUI.
+This allows students to see which mentors are available today.
+"""
 
 from datetime import UTC, datetime
 
