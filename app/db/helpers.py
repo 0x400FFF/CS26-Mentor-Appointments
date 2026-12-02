@@ -4,6 +4,7 @@ Requires SessionLocal = sessionmaker(engine, expire_on_commit=False) so the retu
 objects stay readable after the session closes (relationships are eager-loaded below).
 """
 
+from app.db.engine import SessionLocal
 from app.db.models import (
     MentorProfile,
     Student,
@@ -37,6 +38,15 @@ def find_student(session: Session, student_id: str) -> Student:
     if student is None:
         raise ServiceError(f"No student with ID {student_id}.")
     return student
+
+
+def student_exists(student_id: str) -> bool:
+    try:
+        with SessionLocal() as session:
+            _ = find_student(session, clean_student_id(student_id))
+        return True
+    except ServiceError:
+        return False
 
 
 def find_mentor(session: Session, student_id: str) -> MentorProfile:
