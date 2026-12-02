@@ -1,5 +1,3 @@
-from sqlite3 import IntegrityError
-
 from app.db.engine import SessionLocal
 from app.db.helpers import (
     ServiceError,
@@ -10,6 +8,7 @@ from app.db.models import (
     Student,
 )
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 
