@@ -41,9 +41,6 @@ class MentorProfile(Base):
     )
 
 
-mentor_student = aliased(Student)
-
-
 class MentorSpecialization(Base):
     __tablename__ = "mentor_subject"  # pyright: ignore[reportUnannotatedClassAttribute]
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -81,3 +78,6 @@ class Appointment(Base):
 
     mentor: Mapped["MentorProfile"] = relationship()
     student: Mapped["Student"] = relationship()
+
+
+mentor_student = aliased(Student)
