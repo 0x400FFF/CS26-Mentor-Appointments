@@ -21,6 +21,7 @@
     libxcb-keysyms
     libxcb-render-util
     libxcb-wm
+    zstd
   ];
 in
   pkgs.mkShell {
