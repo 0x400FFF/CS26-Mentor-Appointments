@@ -1,12 +1,5 @@
 from datetime import date, time
 
-from app.db.engine import SessionLocal
-from app.db.helpers import (
-    ServiceError,
-    find_mentor,
-    find_student,
-    normalize_subjects,
-)
 from app.db.models import (
     MentorAvailability,
     MentorProfile,
@@ -14,6 +7,14 @@ from app.db.models import (
 )
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
+
+from app.db.engine import SessionLocal
+from app.db.helpers import (
+    ServiceError,
+    find_mentor,
+    find_student,
+    normalize_subjects,
+)
 
 
 def list_mentors(
