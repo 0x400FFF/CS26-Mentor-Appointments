@@ -26,6 +26,7 @@ STUDENT_ID_LENGTH = 6
 
 
 def clean_student_id(student_id: str) -> str:
+    """Trim the ID and require exactly six ASCII digits."""
     cleaned = student_id.strip()
     valid = cleaned.isascii() and cleaned.isdigit()
     if not valid or len(cleaned) != STUDENT_ID_LENGTH:
@@ -34,6 +35,7 @@ def clean_student_id(student_id: str) -> str:
 
 
 def find_student(session: Session, student_id: str) -> Student:
+    """Look up a student by their 6-digit ID."""
     student = session.scalar(select(Student).where(Student.student_id == student_id))
     if student is None:
         raise ServiceError(f"No student with ID {student_id}.")
@@ -41,6 +43,7 @@ def find_student(session: Session, student_id: str) -> Student:
 
 
 def student_exists(student_id: str) -> bool:
+    """True when the ID is valid and a matching student row exists."""
     try:
         with SessionLocal() as session:
             _ = find_student(session, clean_student_id(student_id))
@@ -50,6 +53,7 @@ def student_exists(student_id: str) -> bool:
 
 
 def find_mentor(session: Session, student_id: str) -> MentorProfile:
+    """Look up a mentor by student ID, eager-loading subjects and student."""
     profile = session.scalar(
         select(MentorProfile)
         .join(MentorProfile.student)

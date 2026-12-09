@@ -30,10 +30,12 @@ WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 
 def subjects_of(m: MentorProfile) -> str:
+    """Comma-separated subject list for display, or '-' when none."""
     return ", ".join(sp.specialization for sp in m.specialization) or "-"
 
 
 def _parse_weekday(value: str) -> int:
+    """Turn a day name like 'mon' or 'friday' into 0-6."""
     key = value.strip().lower()[:3]
     if key not in WEEKDAYS:
         raise ServiceError("Weekday must be a day name like mon, tue or friday.")
@@ -41,6 +43,7 @@ def _parse_weekday(value: str) -> int:
 
 
 def _parse_clock(value: str):
+    """Parse a 24-hour HH:MM string into a time."""
     try:
         return datetime.strptime(value.strip(), "%H:%M").time()
     except ValueError:
@@ -165,9 +168,11 @@ def main() -> None:
     try:
         app()
     except (ServiceError, AppointmentError) as e:
+        # Expected, user-fixable problems: print one clean line.
         typer.secho(f"{type(e).__name__}: {e}", fg=typer.colors.RED, err=True)
         raise SystemExit(1)
     except SQLAlchemyError as e:
+        # Database problems such as a locked or malformed file.
         detail = getattr(e, "orig", None) or e
         typer.secho(f"{type(e).__name__}: {detail}", fg=typer.colors.RED, err=True)
         raise SystemExit(1)

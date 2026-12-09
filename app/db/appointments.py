@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import or_
 
+# The app displays local Philippine time but stores naive UTC.
 APP_TZ = timezone(timedelta(hours=8), "PHT")
 
 
@@ -20,6 +21,7 @@ def book_appointment(
     subject: str,
     scheduled_at: datetime,
 ) -> Appointment:
+    """Book a session after checking activity, subject, availability and clashes."""
     if scheduled_at.tzinfo is None:
         raise AppointmentError("The appointment time must include a time zone.")
     when_utc = scheduled_at.astimezone(UTC)
@@ -44,6 +46,7 @@ def book_appointment(
 
         local = when_utc.astimezone(APP_TZ)
 
+        # The window is end-exclusive: 12:00 is outside a 09:00-12:00 window.
         if not any(
             w.weekday == local.weekday() and w.start_time <= local.time() < w.end_time
             for w in mentor.availability
@@ -86,6 +89,7 @@ def cancel_appointment(appointment_id: int, student_id: str) -> Appointment:
             raise AppointmentError("Appointment not found.")
 
         actor = find_student(session, student_id)
+        # The mentor's person id lives on the profile, not on the appointment.
         participants = {appointment.student_id, appointment.mentor.student.id}
         if actor.id not in participants:
             raise AppointmentError(
@@ -108,9 +112,11 @@ def cancel_appointment(appointment_id: int, student_id: str) -> Appointment:
 def list_appointments(
     student_id: str, limit: int | None = 10
 ) -> list[tuple[Appointment, str]]:
+    """List a student's upcoming scheduled sessions as (appointment, role) pairs."""
     with SessionLocal() as session:
         student = find_student(session, clean_student_id(student_id))
         now = datetime.now(UTC).replace(tzinfo=None)
+        # mentor_student lets the same query match the student as mentee or mentor.
         query = (
             select(Appointment)
             .join(MentorProfile, Appointment.mentor_id == MentorProfile.id)
@@ -124,6 +130,7 @@ def list_appointments(
                 Appointment.scheduled_at > now,
             )
             .options(
+                # Eager-load both sides so names are readable after the session closes.
                 selectinload(Appointment.student),
                 selectinload(Appointment.mentor).selectinload(MentorProfile.student),
             )

@@ -33,6 +33,7 @@ WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
 def make_table(headers):
+    """Build a read-only table with single-row selection."""
     table = QTableWidget(0, len(headers))
     table.setHorizontalHeaderLabels(headers)
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -43,6 +44,7 @@ def make_table(headers):
 
 
 def show_rows(table, rows):
+    """Replace the table contents; None becomes an empty cell."""
 
     table.setRowCount(len(rows))
     for r, row in enumerate(rows):
@@ -53,6 +55,7 @@ def show_rows(table, rows):
 
 
 def selected_text(table, column=0):
+    """Text of the selected row's cell, or None when nothing is selected."""
 
     row = table.currentRow()
     if row < 0:
@@ -62,18 +65,22 @@ def selected_text(table, column=0):
 
 
 def subjects_of(m: MentorProfile) -> str:
+    """Comma-separated subject list for display, or '-' when none."""
     return ", ".join(sp.specialization for sp in m.specialization) or "-"
 
 
 def split_subjects(text: str) -> list[str]:
+    """Split the comma-separated subjects box into entries."""
     return [s for s in text.split(",") if s.strip()]
 
 
 def info(parent, text):
+    """Show a simple success dialog."""
     QMessageBox.information(parent, "Done", text)
 
 
 def run(parent, action):
+    """Run an action, turning domain and database errors into dialogs."""
 
     try:
         return True, action()
@@ -86,6 +93,8 @@ def run(parent, action):
 
 
 class StudentsTab(QWidget):
+    """List students, add new ones, and show whether each is a mentor."""
+
     def __init__(self):
         super().__init__()
         self.table = make_table(["Student ID", "Name", "Email", "Role"])
@@ -147,6 +156,8 @@ class StudentsTab(QWidget):
 
 
 class MentorsTab(QWidget):
+    """Filter mentors, manage subjects/status, and edit availability."""
+
     def __init__(self, on_change=None):
         super().__init__()
         self.on_change = on_change
@@ -377,6 +388,8 @@ class MentorsTab(QWidget):
 
 # ---------------------------------------------------------------- Appointments
 class AppointmentsTab(QWidget):
+    """Book appointments and list/cancel a student's upcoming sessions."""
+
     def __init__(self):
         super().__init__()
 
@@ -489,6 +502,8 @@ class AppointmentsTab(QWidget):
 
 # ---------------------------------------------------------------- Main window
 class Window(QWidget):
+    """Main window: a tab per area, refreshing each tab when it is opened."""
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Mentoring Platform")
