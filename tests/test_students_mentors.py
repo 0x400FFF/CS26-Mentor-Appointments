@@ -31,8 +31,8 @@ def test_normalize_subjects_trims_titlecases_dedupes_and_sorts():
 # ---- students --------------------------------------------------------------
 
 def test_add_student_saves_trimmed_fields():
-    s = student_actions.add_student(" 202401 ", " Ana Cruz ", " ana@x.edu ")
-    assert (s.student_id, s.name, s.umindanao_email) == ("202401", "Ana Cruz", "ana@x.edu")
+    s = student_actions.add_student(" 202401 ", " Minx Mimisue ", " mentee1@example.com ")
+    assert (s.student_id, s.name, s.umindanao_email) == ("202401", "Minx Mimisue", "mentee1@example.com")
 
 
 def test_add_student_rejects_duplicate_id():
@@ -63,8 +63,8 @@ def test_list_students_is_ordered_and_respects_limit():
 
 def test_update_student_changes_only_given_fields():
     student_actions.add_student(MENTEE, "Ana", "a@x.edu")
-    s = student_actions.update_student(MENTEE, name="Ana Cruz")
-    assert (s.name, s.umindanao_email) == ("Ana Cruz", "a@x.edu")
+    s = student_actions.update_student(MENTEE, name="Minx Mimisue")
+    assert (s.name, s.umindanao_email) == ("Minx Mimisue", "a@x.edu")
 
 
 def test_update_unknown_student_raises():
