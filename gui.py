@@ -1,8 +1,10 @@
+import sys
 from datetime import UTC, datetime
 
 from PyQt6.QtCore import QDate, QTime
 from PyQt6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QComboBox,
     QDateEdit,
     QFormLayout,
@@ -23,6 +25,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import appointments, mentor_actions, student_actions
 from app.db.appointments import APP_TZ, AppointmentError
+from app.db.engine import init_db
 from app.db.helpers import ServiceError, clean_student_id
 from app.db.models import MentorProfile
 
@@ -54,7 +57,8 @@ def selected_text(table, column=0):
     row = table.currentRow()
     if row < 0:
         return None
-    return table.item(row, column).text()
+    item = table.item(row, column)
+    return item.text() if item is not None else None
 
 
 def subjects_of(m: MentorProfile) -> str:
@@ -256,14 +260,18 @@ class MentorsTab(QWidget):
                 for m in mentors
             ],
         )
-        self.avail_table.setRowCount(0)
+        if not selected_text(self.table):
+            self.avail_table.setRowCount(0)
+        else:
+            self.load_availability()
 
     def current_mentor_id(self):
         sid = selected_text(self.table)
-        if sid is None:
+        if not sid:
             QMessageBox.information(
                 self, "Select a mentor", "Select a mentor in the table first."
             )
+            return None
         return sid
 
     def changed(self):
@@ -317,7 +325,7 @@ class MentorsTab(QWidget):
     # -- availability
     def load_availability(self):
         sid = selected_text(self.table)
-        if sid is None:
+        if not sid:
             return
         ok, windows = run(self, lambda: mentor_actions.list_availability(sid))
         if ok:
@@ -444,14 +452,7 @@ class AppointmentsTab(QWidget):
     def refresh(self):
         def load():
             sid = clean_student_id(self.lookup_edit.text())
-            student = next(
-                (s for s in student_actions.list_students() if s.student_id == sid),
-                None,
-            )
-            if student is None:
-                raise ServiceError(f"No student with ID {sid}.")
-            now_utc = datetime.now(UTC).replace(tzinfo=None)  # DB stores naive UTC
-            return appointments.list_appointments(student, now_utc)
+            return appointments.list_appointments(sid)
 
         ok, rows = run(self, load)
         if not ok:
@@ -512,3 +513,11 @@ class Window(QWidget):
             self.students_tab.refresh()
         elif index == 1:
             self.mentors_tab.refresh()
+
+
+if __name__ == "__main__":
+    init_db()
+    app = QApplication(sys.argv)
+    window = Window()
+    window.show()
+    sys.exit(app.exec())
