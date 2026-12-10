@@ -9,6 +9,7 @@ def main():
     app = QApplication(sys.argv)
     window = Window()
     window.show()
+    # Blocks until the window closes; the return value is the exit code.
     code = app.exec()
 
     sys.exit(code)

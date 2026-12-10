@@ -5,7 +5,11 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 DATABASE_PATH = os.getenv("MENTORING_DB", "mentoring.db")
+
+# One engine for the whole process; SQLite stores everything in a single file.
 engine = create_engine(f"sqlite:///{DATABASE_PATH}")
+
+# expire_on_commit=False keeps returned objects readable after the session closes.
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
@@ -16,4 +20,5 @@ def _fk_on(dbapi_conn, _record):
 
 
 def init_db() -> None:
+    # Create any missing tables without touching existing rows.
     Base.metadata.create_all(engine)

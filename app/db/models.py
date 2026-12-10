@@ -5,10 +5,14 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, aliased, mapped_column, rela
 
 
 class Base(DeclarativeBase):
+    """Shared base class for every table definition."""
+
     pass
 
 
 class Student(Base):
+    """A person in the system; mentors are students plus a mentor profile."""
+
     __tablename__ = "student"  # pyright: ignore[reportUnannotatedClassAttribute]
     __table_args__ = (  # pyright: ignore[reportAny]
         CheckConstraint(
@@ -27,6 +31,8 @@ class Student(Base):
 
 
 class MentorProfile(Base):
+    """Extra mentor data attached to a student, with subjects and availability."""
+
     __tablename__ = "mentor_profile"  # pyright: ignore[reportUnannotatedClassAttribute]
     id: Mapped[int] = mapped_column(primary_key=True)
     student_pk: Mapped[int] = mapped_column(ForeignKey("student.id"), unique=True)
@@ -42,6 +48,8 @@ class MentorProfile(Base):
 
 
 class MentorSpecialization(Base):
+    """One subject a mentor teaches."""
+
     __tablename__ = "mentor_subject"  # pyright: ignore[reportUnannotatedClassAttribute]
     id: Mapped[int] = mapped_column(primary_key=True)
     mentor_profile_id: Mapped[int] = mapped_column(ForeignKey("mentor_profile.id"))
@@ -49,6 +57,8 @@ class MentorSpecialization(Base):
 
 
 class MentorAvailability(Base):
+    """A repeating weekly window when a mentor is free."""
+
     __tablename__ = "mentor_availability"  # pyright: ignore[reportUnannotatedClassAttribute]
     __table_args__ = (
         CheckConstraint("weekday BETWEEN 0 AND 6", name="availability_weekday"),
@@ -62,6 +72,8 @@ class MentorAvailability(Base):
 
 
 class Appointment(Base):
+    """A booked session; scheduled_at is stored as naive UTC."""
+
     __tablename__ = "appointments"
     __table_args__ = (
         CheckConstraint(
@@ -80,4 +92,5 @@ class Appointment(Base):
     student: Mapped["Student"] = relationship()
 
 
+# Alias used when a query needs to join the mentor's own student row.
 mentor_student = aliased(Student)

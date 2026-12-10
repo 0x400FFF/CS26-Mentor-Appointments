@@ -33,6 +33,7 @@ def list_available_now(subject: str | None = None) -> list[MentorProfile]:
         )
         if subject is not None:
             wanted = subject.strip().title()
+            # Match one specialization without duplicating mentor rows.
             stmt = stmt.where(
                 MentorProfile.specialization.any(
                     MentorSpecialization.specialization == wanted
@@ -61,6 +62,7 @@ def list_available_today() -> list[tuple[MentorProfile, list[MentorAvailability]
         return [
             (
                 m,
+                # Keep only today's windows and order them by start time.
                 sorted(
                     (w for w in m.availability if w.weekday == today),
                     key=lambda w: w.start_time,
