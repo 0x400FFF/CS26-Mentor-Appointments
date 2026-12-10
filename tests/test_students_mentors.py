@@ -128,6 +128,31 @@ def test_availability_allows_overlap_on_a_different_day(school):
     assert w.weekday == TUESDAY
 
 
+@pytest.mark.parametrize(
+    "start, end",
+    [
+        (time(21), time(22)),   # entirely after closing
+        (time(23), time(23, 30)),
+        (time(6), time(9)),     # starts before opening
+        (time(7, 30), time(8)),  # entirely before opening
+        (time(19), time(21, 30)),  # ends after closing
+        (time(7), time(22)),    # covers the whole day
+    ],
+)
+def test_availability_rejects_windows_in_closing_hours(school, start, end):
+    with pytest.raises(ServiceError, match="operating hours"):
+        mentor_actions.add_availability(MENTOR, TUESDAY, start, end)
+    assert {w.weekday for w in mentor_actions.list_availability(MENTOR)} == {MONDAY}
+
+
+@pytest.mark.parametrize(
+    "start, end", [(time(8), time(9)), (time(20), time(21)), (time(8), time(21))]
+)
+def test_availability_allows_windows_within_operating_hours(school, start, end):
+    w = mentor_actions.add_availability(MENTOR, TUESDAY, start, end)
+    assert (w.start_time, w.end_time) == (start, end)
+
+
 def test_list_availability_is_sorted_by_day_then_start(school):
     mentor_actions.add_availability(MENTOR, TUESDAY, time(14), time(15))
     mentor_actions.add_availability(MENTOR, MONDAY, time(13), time(14))

@@ -5,8 +5,8 @@ import pytest
 from app.db import appointments, mentor_actions
 from app.db.appointments import AppointmentError
 from app.db.engine import SessionLocal
-from app.db.helpers import ServiceError
-from app.db.models import Appointment
+from app.db.helpers import ServiceError, find_mentor
+from app.db.models import Appointment, MentorAvailability
 from tests.conftest import MENTEE, MENTEE2, MENTOR, MENTOR2, MONDAY, TUESDAY, local_at
 
 
@@ -214,8 +214,18 @@ def test_quitting_mentor_cancels_scheduled_appointments(school):
 
 @pytest.fixture
 def late_shift(school):
-    """Tuesday 07:00-22:00 so the closed-hours rule, not availability, decides the outcome."""
-    mentor_actions.add_availability(MENTOR, TUESDAY, time(7), time(22))
+    """Tuesday 07:00-22:00, inserted directly.
+
+    ``add_availability`` now rejects windows that reach into closed hours, so the
+    fixture bypasses it to prove booking still guards against legacy/raw data.
+    """
+    with SessionLocal() as session, session.begin():
+        profile = find_mentor(session, MENTOR)
+        profile.availability.append(
+            MentorAvailability(
+                weekday=TUESDAY, start_time=time(7), end_time=time(22)
+            )
+        )
     return True
 
 
