@@ -45,7 +45,7 @@ The main goal is to digitize the paperwork workflow, not replace it. Paper forms
 | FR-03 | Register mentors | Mentors tab calls `mentor_actions.add_mentor()` for an existing student |
 | FR-04 | Manage mentor subjects | Mentors tab calls `set_mentor_subjects()` to replace the selected mentor's subjects |
 | FR-05 | Retire mentors | Mentors tab records `quit` or `graduated` status and an end date |
-| FR-06 | Manage weekly availability | Mentors tab adds, lists, and removes availability windows and rejects overlaps |
+| FR-06 | Manage weekly availability | Mentors tab adds, lists, and removes availability windows and rejects overlaps and closed-hour windows |
 | FR-07 | List and filter mentors | Mentors tab filters by status and subject through `list_mentors()` |
 | FR-08 | Book appointments | Appointments tab calls `book_appointment()`, which checks status, subject, availability, future time, and conflicts |
 | FR-09 | View upcoming appointments | Appointments tab lists future scheduled sessions for a student or mentor |
@@ -399,7 +399,7 @@ def run(parent, action):
 | `add_mentor` | `student_id, subjects` | `MentorProfile` | Makes an existing student a mentor |
 | `set_mentor_subjects` | `student_id, subjects` | `MentorProfile` | Replaces a mentor's subjects |
 | `retire` | `student_id, status` | `MentorProfile` | Marks a mentor as `quit` or `graduated` |
-| `add_availability` | `student_id, weekday, start, end` | `MentorAvailability` | Adds a weekly window; rejects overlaps |
+| `add_availability` | `student_id, weekday, start, end` | `MentorAvailability` | Adds a weekly window inside operating hours; rejects overlaps |
 | `list_availability` | `student_id` | `list[MentorAvailability]` | Lists windows by weekday and start time |
 | `remove_availability` | `student_id, window_id` | `None` | Removes one availability window |
 | `book_appointment` | `mentee_student_id, mentor_student_id, subject, scheduled_at` | `Appointment` | Runs all booking checks and saves a scheduled appointment |
@@ -436,6 +436,20 @@ for w in profile.availability:
 ```
 
 Two windows overlap when each one starts before the other ends. Windows that only touch (one ends at 12:00, the next starts at 12:00) are allowed.
+
+### 6.4 Operating-Hours Check
+
+Availability must sit entirely inside the Skills Clinic's operating hours (8 AM to 9 PM). A window that starts before 8 AM or ends after 9 PM is rejected before it is saved.
+
+```python
+if start < CLOSED_UNTIL or end > CLOSED_FROM:
+    raise ServiceError(
+        "Availability must fall within operating hours; the Skills Clinic "
+        "is closed from 9 PM to 8 AM."
+    )
+```
+
+The end is exclusive, so 8:00-21:00 is allowed. `book_appointment` still checks closed hours independently to guard against older data.
 
 ## 7. Testing, Debugging, and Results
 
