@@ -10,7 +10,7 @@
 | Course | CS 26 – Software Development Fundamentals |
 | Document | Final Project – Technical Documentation |
 | Development tools | Python 3.14, PyQt6, SQLAlchemy, SQLite, pytest |
-| Submission date | [Date] |
+| Submission date | 2026-12-10 |
 
 ## 2. System Overview, Objectives, and Requirements
 
