@@ -6,11 +6,11 @@
 | Field | Details |
 |---|---|
 | Project title | Mentoring Platform: Appointment Booking and Mentor Management |
-| Student | [Student Name] |
+| Student | Kelsey Luis Popon & Janlex Pal Agonia |
 | Course | CS 26 – Software Development Fundamentals |
 | Document | Final Project – Technical Documentation |
 | Development tools | Python 3.14, PyQt6, SQLAlchemy, SQLite, pytest |
-| Submission date | 2026-12-10 |
+| Submission date | December 10, 2026 |
 
 ## 2. System Overview, Objectives, and Requirements
 
@@ -307,6 +307,8 @@ SQLite and SQLAlchemy can raise `IntegrityError` for duplicate or invalid record
 +------------------------------------------------------------------+
 ```
 
+> **Note:** This is a text mock-up, not a screenshot. Screenshots were not included in this submission.
+
 The Mentors tab contains status and subject filters, a mentor table, subject controls, retirement buttons, and an availability table with day and time controls. The Appointments tab contains the booking form, a student-ID lookup, the upcoming-appointments table, and a cancel button.
 
 ### 5.2 GUI Components
@@ -443,9 +445,9 @@ Two windows overlap when each one starts before the other ends. Windows that onl
 - GUI framework: PyQt6
 - Database library: SQLAlchemy 2.x
 - Test tools: pytest, pytest-qt
-- Operating system: [Record actual system]
+- Operating system: NixOS 27.05 (Linux 7.3.6-zen1, x86_64)
 - SQLite database: temporary test database (production file: `mentoring.db`)
-- Test date: [Record actual date]
+- Test date: December 10, 2026
 
 ### 7.2 Test Matrix
 
@@ -462,6 +464,8 @@ Two windows overlap when each one starts before the other ends. Windows that onl
 | T9 | `test_mentors_tab.py::test_add_overlapping_window_shows_warning` | Overlapping availability | Select mentor; click **Add window** with default Mon 09:00–12:00 against the fixture window | Warning contains `overlaps` | Warning displayed with `overlaps` | PASS |
 | T10 | `test_db_constraints.py::test_student_id_format_is_enforced_by_check_constraint` | Database rejects a malformed student ID | Insert `Student(student_id="12ab34", ...)` | `IntegrityError` | `IntegrityError` raised | PASS |
 | T11 | `test_db_constraints.py::test_foreign_keys_are_enforced` | Database rejects invalid foreign keys | Insert appointment with `mentor_id=999` and `student_id=999` | `IntegrityError` | `IntegrityError` raised | PASS |
+
+**Automated test run:** `uv run pytest -q` → **118 passed, 2 xfailed**. The two expected failures mark known gaps: attendance marking and automatic cancellation of a retiring mentor's future appointments.
 
 ### 7.3 Debugging Observations
 
@@ -542,5 +546,6 @@ Final/
         ├── test_students_tab.py
         ├── test_mentors_tab.py
         ├── test_appointments_tab.py
+        ├── test_helpers.py
         └── test_main_window.py
 ```
