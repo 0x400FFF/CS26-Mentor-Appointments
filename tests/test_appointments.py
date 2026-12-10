@@ -1,20 +1,23 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 import pytest
 
 from app.db import appointments, mentor_actions
 from app.db.appointments import AppointmentError
-from app.db.helpers import ServiceError
 from app.db.engine import SessionLocal
+from app.db.helpers import ServiceError
 from app.db.models import Appointment
 from tests.conftest import MENTEE, MENTEE2, MENTOR, MENTOR2, MONDAY, TUESDAY, local_at
 
 
 def book(mentee=MENTEE, mentor=MENTOR, subject="Math", when=None):
-    return appointments.book_appointment(mentee, mentor, subject, when or local_at(MONDAY, 10))
+    return appointments.book_appointment(
+        mentee, mentor, subject, when or local_at(MONDAY, 10)
+    )
 
 
 # ---- booking: happy path ----------------------------------------------------
+
 
 def test_booking_inside_a_window_succeeds(school):
     appt = book()
@@ -29,7 +32,9 @@ def test_booking_normalizes_subject_case(school):
 def test_booking_stores_naive_utc(school):
     # 10:00 Manila (UTC+8) is 02:00 UTC; SQLite holds naive UTC.
     appt = book()
-    assert appt.scheduled_at == local_at(MONDAY, 10).astimezone(UTC).replace(tzinfo=None)
+    assert appt.scheduled_at == local_at(MONDAY, 10).astimezone(UTC).replace(
+        tzinfo=None
+    )
     assert appt.scheduled_at.hour == 2
 
 
@@ -39,6 +44,7 @@ def test_booking_accepts_utc_input_for_the_same_instant(school):
 
 
 # ---- booking: availability boundaries (window is 09:00-12:00, end exclusive)
+
 
 def test_start_of_window_is_allowed(school):
     assert book(when=local_at(MONDAY, 9)).status == "scheduled"
@@ -60,6 +66,7 @@ def test_wrong_weekday_is_rejected(school):
 
 
 # ---- booking: rules --------------------------------------------------------
+
 
 def test_naive_datetime_is_rejected(school):
     with pytest.raises(AppointmentError, match="time zone"):
@@ -113,6 +120,7 @@ def test_unknown_mentee_is_rejected(school):
 
 # ---- cancelling ------------------------------------------------------------
 
+
 def test_student_can_cancel_their_own_appointment(school):
     appt = book()
     assert appointments.cancel_appointment(appt.id, MENTEE).status == "cancelled"
@@ -152,6 +160,7 @@ def test_cannot_cancel_once_started(school):
 
 # ---- listing ---------------------------------------------------------------
 
+
 def test_list_shows_future_scheduled_with_role_labels(school):
     appt = book()
     as_mentee = appointments.list_appointments(MENTEE)
@@ -184,14 +193,44 @@ def test_list_is_ordered_and_limited(school):
 
 # ---- known gaps (strict xfail: they will start failing, and be promoted, once built)
 
+
 @pytest.mark.xfail(strict=True, reason="attendance marking is not implemented yet")
 def test_attendance_can_be_marked():
     assert hasattr(appointments, "mark_attendance")
 
 
-@pytest.mark.xfail(strict=True, reason="retiring a mentor does not cancel their appointments yet")
+@pytest.mark.xfail(
+    strict=True, reason="retiring a mentor does not cancel their appointments yet"
+)
 def test_quitting_mentor_cancels_scheduled_appointments(school):
     appt = book()
     mentor_actions.retire(MENTOR)
     with SessionLocal() as s:
         assert s.get(Appointment, appt.id).status == "cancelled"
+
+
+# ---- closed hours: 9 PM to 8 AM local time -----------------------------------
+
+
+@pytest.fixture
+def late_shift(school):
+    """Tuesday 07:00-22:00 so the closed-hours rule, not availability, decides the outcome."""
+    mentor_actions.add_availability(MENTOR, TUESDAY, time(7), time(22))
+    return True
+
+
+@pytest.mark.parametrize("hour, minute", [(21, 0), (23, 30), (0, 0), (7, 59)])
+def test_booking_during_closed_hours_is_rejected(late_shift, hour, minute):
+    with pytest.raises(AppointmentError, match="is closed"):
+        book(when=local_at(TUESDAY, hour, minute))
+
+
+@pytest.mark.parametrize("hour, minute", [(8, 0), (20, 59)])
+def test_booking_just_outside_closed_hours_is_allowed(late_shift, hour, minute):
+    assert book(when=local_at(TUESDAY, hour, minute)).status == "scheduled"
+
+
+def test_closed_hours_are_checked_before_availability(school):
+    # No Tuesday window at all: the closed message should still win.
+    with pytest.raises(AppointmentError, match="is closed"):
+        book(when=local_at(TUESDAY, 22))
