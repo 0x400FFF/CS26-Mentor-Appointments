@@ -8,6 +8,7 @@ from app.db.models import (
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from app.db.appointments import CLOSED_FROM, CLOSED_UNTIL
 from app.db.engine import SessionLocal
 from app.db.helpers import (
     ServiceError,
@@ -79,9 +80,14 @@ def set_mentor_subjects(student_id: str, subjects: list[str]) -> MentorProfile:
 def add_availability(
     student_id: str, weekday: int, start: time, end: time
 ) -> MentorAvailability:
-    """Add a weekly availability window, rejecting overlaps on the same day."""
+    """Add a weekly availability window inside the clinic's operating hours."""
     if end <= start:
         raise ServiceError("End time must be after start time.")
+    if start < CLOSED_UNTIL or end > CLOSED_FROM:
+        raise ServiceError(
+            "Availability must fall within operating hours; the Skills Clinic "
+            "is closed from 9 PM to 8 AM."
+        )
     with SessionLocal() as session, session.begin():
         profile = find_mentor(session, student_id)
         # Two windows overlap when each starts before the other ends.
