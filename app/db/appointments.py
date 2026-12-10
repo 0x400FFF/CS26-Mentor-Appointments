@@ -1,18 +1,26 @@
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta, timezone
 
-from app.db.engine import SessionLocal
-from app.db.helpers import clean_student_id, find_mentor, find_student
-from app.db.models import Appointment, MentorProfile, mentor_student
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql import or_
 
+from app.db.engine import SessionLocal
+from app.db.helpers import clean_student_id, find_mentor, find_student
+from app.db.models import Appointment, MentorProfile, mentor_student
+
 # The app displays local Philippine time but stores naive UTC.
 APP_TZ = timezone(timedelta(hours=8), "PHT")
+CLOSED_FROM = time(21, 0)
+CLOSED_UNTIL = time(8, 0)
 
 
 class AppointmentError(Exception):
     """A problem raised while trying to book an appointment."""
+
+
+def _is_closed(t: time) -> bool:
+    """True for local times in the closed period (wraps past midnight)."""
+    return t >= CLOSED_FROM or t < CLOSED_UNTIL
 
 
 def book_appointment(
@@ -45,6 +53,10 @@ def book_appointment(
             raise AppointmentError(f"{mentor.student.name} doesn't teach {subject}.")
 
         local = when_utc.astimezone(APP_TZ)
+        if _is_closed(local.time()):
+            raise AppointmentError(
+                "The Skills Clinic is closed. (Operating hours: 8 AM to 9 PM)."
+            )
 
         # The window is end-exclusive: 12:00 is outside a 09:00-12:00 window.
         if not any(
